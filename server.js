@@ -1,81 +1,156 @@
-
 const express = require("express");
 const path = require("path");
-const fs = require("fs");
+const crypto = require("crypto");
 const multer = require("multer");
 const session = require("express-session");
+const mongoose = require("mongoose");
+const cloudinary = require("cloudinary").v2;
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
 
+require("dotenv").config();
+console.log("CLOUDINARY NEW SERVER CODE RUNNING");
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+
+// ===============================
+// Cloudinary Configuration
+// ===============================
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+// ===============================
+// MongoDB Product Model
+// ===============================
+
+const productSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  name: { type: String, required: true },
+  category: { type: String, required: true },
+  price: { type: Number, required: true },
+  image: { type: String, required: true },
+  imagePublicId: { type: String, default: "" }
+}, { timestamps: true });
+
+const Product = mongoose.model("Product", productSchema);
+
+// ===============================
+// MongoDB Order Model
+// ===============================
+
+const orderSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  customer: {
+    name: String,
+    phone: String,
+    address: String
+  },
+  items: [{
+    productId: String,
+    name: String,
+    price: Number,
+    quantity: Number,
+    subtotal: Number
+  }],
+  total: Number,
+  paymentMethod: String,
+  deliveryMethod: String,
+  status: String,
+  createdAt: String
+});
+
+const Order = mongoose.model("Order", orderSchema);
+
+// ===============================
+// Folders and Middleware
+// ===============================
 
 const publicDir = path.join(__dirname, "public");
-const uploadsDir = path.join(publicDir, "uploads");
-const dataFile = path.join(__dirname, "products.json");
-
-// Required folders and data file
-fs.mkdirSync(uploadsDir, { recursive: true });
-
-if (!fs.existsSync(dataFile)) {
-  fs.writeFileSync(dataFile, "[]", "utf8");
-}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || "nayab-local-development-secret",
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: "lax"
-    }
-  })
-);
+app.use(session({
+  secret: process.env.SESSION_SECRET || "nayab-local-development-secret",
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production"
+  }
+}));
+
+// Admin Panel
+app.get("/admin", (req, res) => {
+  res.sendFile(path.join(publicDir, "admin.html"));
+});
 
 app.use(express.static(publicDir));
 
-function readProducts() {
-  try {
-    return JSON.parse(fs.readFileSync(dataFile, "utf8"));
-  } catch {
-    return [];
-  }
-}
+// ===============================
+// Cloudinary Image Storage
+// ===============================
 
-function saveProducts(products) {
-  fs.writeFileSync(dataFile, JSON.stringify(products, null, 2), "utf8");
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadsDir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, Date.now() + "-" + Math.round(Math.random() * 1e9) + ext);
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: "nayab-cosmetic/products",
+    allowed_formats: ["jpg", "jpeg", "png", "webp"],
+    public_id: (req, file) => {
+      return Date.now() + "-" + crypto.randomUUID();
+    },
+    transformation: [
+      { width: 1200, height: 1200, crop: "limit" }
+    ]
   }
 });
 
 const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024
+  },
   fileFilter: (req, file, cb) => {
-    if (file.mimetype && file.mimetype.startsWith("image/")) {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("केवल इमेज फ़ाइल अपलोड करें।"));
+      cb(new Error("केवल JPG, PNG और WEBP इमेज अपलोड करें।"));
     }
   }
 });
+// ===============================
+// Customer: Get Products
+// ===============================
 
-// Customer: get all products
-app.get("/api/products", (req, res) => {
-  res.json(readProducts());
+app.get("/api/products", async (req, res) => {
+  try {
+    const products = await Product.find()
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json(products);
+  } catch (error) {
+    console.error("Products fetch error:", error);
+    res.status(500).json({
+      error: "Products load nahi ho sake."
+    });
+  }
 });
 
-// Admin login
+// ===============================
+// Admin Login
+// ===============================
+
 app.post("/api/login", (req, res) => {
   const password = process.env.ADMIN_PASSWORD;
 
@@ -92,113 +167,145 @@ app.post("/api/login", (req, res) => {
   }
 
   req.session.isAdmin = true;
+
   res.json({ success: true });
 });
 
+// ===============================
+// Admin Logout
+// ===============================
+
+app.post("/api/logout", (req, res) => {
+  req.session.destroy((error) => {
+    if (error) {
+      return res.status(500).json({
+        error: "Logout nahi ho saka."
+      });
+    }
+
+    res.clearCookie("connect.sid");
+    res.json({ success: true });
+  });
+});
+
+// ===============================
+// Admin Authentication
+// ===============================
+
 function requireAdmin(req, res, next) {
-  if (req.session.isAdmin) return next();
+  if (req.session && req.session.isAdmin) {
+    return next();
+  }
 
   return res.status(401).json({
     error: "पहले Admin Login करें।"
   });
 }
 
-// Admin: add a product with an image
+// ===============================
+// Admin: Add Product
+// ===============================
+
 app.post(
   "/api/admin/products",
   requireAdmin,
   upload.single("image"),
-  (req, res) => {
-    const name = (req.body.name || "").trim();
-    const category = (req.body.category || "").trim();
-    const price = Number(req.body.price);
+  async (req, res) => {
+    try {
+      const name = (req.body.name || "").trim();
+      const category = (req.body.category || "").trim();
+      const price = Number(req.body.price);
 
-    if (
-      !name ||
-      !category ||
-      req.body.price === undefined ||
-      req.body.price === "" ||
-      !Number.isFinite(price) ||
-      price < 0 ||
-      !req.file
-    ) {
-      if (req.file && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
+      if (
+        !name ||
+        !category ||
+        req.body.price === undefined ||
+        req.body.price === "" ||
+        !Number.isFinite(price) ||
+        price < 0 ||
+        !req.file
+      ) {
+        if (req.file && req.file.filename) {
+          await cloudinary.uploader.destroy(req.file.filename);
+        }
+
+        return res.status(400).json({
+          error: "नाम, सही कीमत, कैटेगरी और इमेज भरें।"
+        });
+      }
+      console.log("Uploaded Image URL:", req.file.path);
+      console.log("Cloudinary Public ID:", req.file.filename);
+
+      const product = await Product.create({
+        id: crypto.randomUUID(),
+        name,
+        category,
+        price,
+        image: req.file.path,
+        imagePublicId: req.file.filename
+      });
+
+      res.status(201).json({
+        success: true,
+        product
+      });
+
+    } catch (error) {
+      console.error("Product save error:", error);
+
+      if (req.file && req.file.filename) {
+        try {
+          await cloudinary.uploader.destroy(req.file.filename);
+        } catch (deleteError) {
+          console.error("Cloudinary cleanup error:", deleteError);
+        }
       }
 
-      return res.status(400).json({
-        error: "नाम, सही कीमत, कैटेगरी और इमेज भरें।"
+      res.status(500).json({
+        error: "Product MongoDB mein save nahi ho saka."
+      });
+    }
+  }
+);
+// ===============================
+// Admin: Delete Product
+// ===============================
+
+app.delete("/api/admin/products/:id", requireAdmin, async (req, res) => {
+  try {
+    const product = await Product.findOneAndDelete({
+      id: req.params.id
+    });
+
+    if (!product) {
+      return res.status(404).json({
+        error: "प्रोडक्ट नहीं मिला।"
       });
     }
 
-    const products = readProducts();
-
-    const product = {
-      id: Date.now().toString(),
-      name,
-      category,
-      price,
-      image: "/uploads/" + req.file.filename
-    };
-
-    products.push(product);
-    saveProducts(products);
-
-    res.status(201).json({
-      success: true,
-      product
-    });
-  }
-);
-
-// Admin: delete a product
-app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
-  const products = readProducts();
-  const product = products.find((p) => p.id === req.params.id);
-
-  if (!product) {
-    return res.status(404).json({
-      error: "प्रोडक्ट नहीं मिला।"
-    });
-  }
-
-  const updatedProducts = products.filter(
-    (p) => p.id !== req.params.id
-  );
-
-  saveProducts(updatedProducts);
-
-  if (product.image && product.image.startsWith("/uploads/")) {
-    const imagePath = path.join(
-      uploadsDir,
-      path.basename(product.image)
-    );
-
-    if (fs.existsSync(imagePath)) {
-      fs.unlinkSync(imagePath);
+    // Delete image from Cloudinary
+    if (product.imagePublicId) {
+      try {
+        await cloudinary.uploader.destroy(product.imagePublicId);
+      } catch (imageError) {
+        console.error("Cloudinary image delete error:", imageError);
+      }
     }
-  }
 
-  res.json({ success: true });
-});
+    res.json({ success: true });
 
-// Show clear upload errors
-app.use((err, req, res, next) => {
-  console.error(err.message);
+  } catch (error) {
+    console.error("Product delete error:", error);
 
-  if (err instanceof multer.MulterError) {
-    return res.status(400).json({
-      error:
-        err.code === "LIMIT_FILE_SIZE"
-          ? "इमेज 5 MB से छोटी होनी चाहिए।"
-          : err.message
+    res.status(500).json({
+      error: "Product delete nahi ho saka."
     });
   }
-
-  res.status(400).json({
-    error: err.message || "कुछ गलत हुआ।"
-  });
 });
+
+// ===============================
+// Customer: Place Order
+// ===============================
 
 app.post("/api/orders", async (req, res) => {
   try {
@@ -229,24 +336,6 @@ app.post("/api/orders", async (req, res) => {
       });
     }
 
-    const productsPath = path.join(__dirname, "products.json");
-    const ordersPath = path.join(__dirname, "orders.json");
-
-    const products = JSON.parse(
-      await fs.promises.readFile(productsPath, "utf8")
-    );
-
-    let orders = [];
-
-    try {
-      orders = JSON.parse(
-        await fs.promises.readFile(ordersPath, "utf8")
-      );
-      if (!Array.isArray(orders)) orders = [];
-    } catch (err) {
-      if (err.code !== "ENOENT") throw err;
-    }
-
     const orderItems = [];
     const seenIds = new Set();
 
@@ -268,9 +357,7 @@ app.post("/api/orders", async (req, res) => {
 
       seenIds.add(id);
 
-      const product = products.find(
-        p => String(p.id) === id
-      );
+      const product = await Product.findOne({ id }).lean();
 
       if (!product) {
         return res.status(400).json({
@@ -300,9 +387,8 @@ app.post("/api/orders", async (req, res) => {
       0
     );
 
-    const order = {
-      id: Date.now().toString() +
-          Math.random().toString(36).slice(2, 7),
+    const order = await Order.create({
+      id: crypto.randomUUID(),
       customer: {
         name: customer.name.trim().slice(0, 100),
         phone: customer.phone.trim(),
@@ -314,31 +400,79 @@ app.post("/api/orders", async (req, res) => {
       deliveryMethod: "Home Delivery",
       status: "Pending",
       createdAt: new Date().toISOString()
-    };
+    });
 
-    orders.push(order);
-
-    await fs.promises.writeFile(
-      ordersPath,
-      JSON.stringify(orders, null, 2),
-      "utf8"
-    );
-
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       message: "Order place ho gaya!",
       orderId: order.id,
       total: order.total
     });
+
   } catch (error) {
     console.error("Order error:", error);
-    return res.status(500).json({
+
+    res.status(500).json({
       error: "Order save nahi ho saka. Dobara try karein."
     });
   }
 });
+// ===============================
+// Upload Error Handler
+// ===============================
 
-app.listen(PORT, () => {
-  console.log("Nayab Cosmetic: http://localhost:" + PORT);
-  console.log("Admin Panel: http://localhost:" + PORT + "/admin.html");
+app.use((err, req, res, next) => {
+  console.error("Server error:", err.message);
+
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({
+      error:
+        err.code === "LIMIT_FILE_SIZE"
+          ? "इमेज 5 MB से छोटी होनी चाहिए।"
+          : err.message
+    });
+  }
+
+  res.status(400).json({
+    error: err.message || "कुछ गलत हुआ।"
+  });
 });
+
+// ===============================
+// Check Environment Variables
+// ===============================
+
+const requiredEnv = [
+  "MONGODB_URI",
+  "ADMIN_PASSWORD",
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET"
+];
+
+const missingEnv = requiredEnv.filter(
+  (key) => !process.env[key]
+);
+
+if (missingEnv.length > 0) {
+  console.error("Missing .env variables:", missingEnv.join(", "));
+  process.exit(1);
+}
+
+// ===============================
+// Connect MongoDB and Start Server
+// ===============================
+
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log("MongoDB Atlas Connected Successfully");
+
+    app.listen(PORT, () => {
+      console.log("Nayab Cosmetic: http://localhost:" + PORT);
+      console.log("Admin Panel: http://localhost:" + PORT + "/admin");
+    });
+  })
+  .catch((error) => {
+    console.error("MongoDB Connection Error:", error.message);
+    process.exit(1);
+  });
