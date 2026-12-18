@@ -10,6 +10,7 @@ const { CloudinaryStorage } = require("multer-storage-cloudinary");
 require("dotenv").config();
 console.log("CLOUDINARY NEW SERVER CODE RUNNING");
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 
 // ===============================
