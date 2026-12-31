@@ -4,106 +4,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Buy Now | Nayab Cosmetic</title>
+  <title>Order - Nayab Cosmetic</title>
 
   <style>
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
     body {
-      margin: 0;
-      padding: 20px;
       font-family: Arial, sans-serif;
-      background: #fff5f8;
+      background: #fff7fa;
       color: #422633;
+      padding: 15px;
     }
 
     .container {
-      max-width: 440px;
-      margin: 30px auto;
-      padding: 24px;
+      max-width: 500px;
+      margin: 20px auto;
+      padding: 22px;
       background: white;
-      border-radius: 16px;
-      box-shadow: 0 5px 22px #00000012;
+      border-radius: 15px;
+      box-shadow: 0 4px 20px #00000012;
     }
 
     h1 {
-      text-align: center;
       color: #ad3e6c;
-      font-size: 25px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #777;
     }
 
     .product {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-      padding: 12px;
-      margin: 20px 0;
-      background: #fff5f8;
-      border-radius: 10px;
+      text-align: center;
+      border: 1px solid #f0dce5;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
     }
 
     .product img {
-      width: 85px;
-      height: 85px;
+      width: 100%;
+      max-width: 230px;
+      height: 210px;
       object-fit: contain;
+      margin-bottom: 10px;
     }
 
     .product h2 {
-      font-size: 17px;
-      margin: 0 0 8px;
-      overflow-wrap: anywhere;
+      font-size: 20px;
+      margin-bottom: 8px;
     }
 
     .price {
       color: #ad3e6c;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: bold;
+      margin-top: 8px;
     }
 
     label {
       display: block;
-      margin: 15px 0 7px;
       font-weight: bold;
-      font-size: 14px;
+      margin: 15px 0 7px;
     }
 
     input, textarea {
       width: 100%;
       padding: 13px;
-      border: 1px solid #ddd;
+      border: 1px solid #e5cbd6;
       border-radius: 8px;
-      font-size: 15px;
-      font-family: inherit;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
     }
 
     textarea {
-      height: 90px;
+      height: 100px;
       resize: vertical;
     }
 
-    .buy-btn {
+    button {
       width: 100%;
-      margin-top: 22px;
       padding: 15px;
-      border: 0;
-      border-radius: 9px;
+      margin-top: 20px;
       background: #ad3e6c;
       color: white;
-      font-size: 17px;
+      border: none;
+      border-radius: 9px;
+      font-size: 16px;
       font-weight: bold;
       cursor: pointer;
     }
 
-    .buy-btn:hover {
-      background: #87294f;
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .notice {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.5;
     }
 
     .back {
       display: block;
-      margin-top: 18px;
       text-align: center;
+      margin-top: 18px;
       color: #ad3e6c;
       text-decoration: none;
     }
@@ -111,118 +125,214 @@
 </head>
 
 <body>
+
   <div class="container">
-    <h1>अपना ऑर्डर करें 🛍️</h1>
+
+    <h1>🌸 Nayab Cosmetic</h1>
+    <p class="subtitle">अपना ऑर्डर पूरा करें</p>
 
     <div class="product">
-      <img id="productImage" alt="Product">
-      <div>
-        <h2 id="productName">Product</h2>
-        <div id="productPrice" class="price"></div>
-      </div>
+      <img id="productImage" alt="Product Image">
+      <h2 id="productName">Product</h2>
+      <p>Category: <span id="productCategory"></span></p>
+      <p class="price" id="productPrice"></p>
     </div>
 
     <form id="orderForm">
-      <label for="customerName">1. अपना नाम लिखें</label>
+
+      <label for="customerName">आपका नाम *</label>
       <input
         type="text"
         id="customerName"
-        placeholder="पूरा नाम"
-        maxlength="100"
+        placeholder="अपना पूरा नाम लिखें"
+        autocomplete="name"
         required
       >
 
-      <label for="customerAddress">2. अपना पूरा पता लिखें</label>
-      <textarea
-        id="customerAddress"
-        placeholder="गाँव, मोहल्ला, शहर, जिला और पिन कोड"
-        maxlength="500"
-        required
-      ></textarea>
-
-      <label for="customerPhone">3. अपना मोबाइल नंबर लिखें</label>
+      <label for="customerPhone">मोबाइल नंबर *</label>
       <input
         type="tel"
         id="customerPhone"
-        placeholder="10 अंकों का मोबाइल नंबर"
+        placeholder="10 अंकों का मोबाइल नंबर लिखें"
         inputmode="numeric"
-        pattern="[6-9][0-9]{9}"
+        autocomplete="tel-national"
+        pattern="[0-9]{10}"
         maxlength="10"
+        minlength="10"
         required
       >
 
-      <button type="submit" class="buy-btn">
-        Buy Now
+      <label for="customerAddress">पूरा पता *</label>
+      <textarea
+        id="customerAddress"
+        placeholder="मकान नंबर, गली, मोहल्ला, शहर और पिन कोड लिखें"
+        autocomplete="street-address"
+        required
+      ></textarea>
+
+      <button type="submit" id="orderButton">
+        WhatsApp पर ऑर्डर भेजें
       </button>
+
     </form>
 
-    <a href="index.html" class="back">← वापस शॉपिंग पर जाएँ</a>
+    <p class="notice" id="notice">
+      बटन दबाने के बाद WhatsApp में ऑर्डर भेजें।
+    </p>
+
+    <a class="back" href="index.html">← वापस शॉपिंग करें</a>
+
   </div>
 
   <script>
     const params = new URLSearchParams(window.location.search);
 
-    const productName = params.get("name") || "";
-    const productPrice = Number(params.get("price"));
-    const productImage = params.get("image") || "";
-    const productCategory = params.get("category") || "";
+    const product = {
+      name: params.get("name") || "Beauty Product",
+      price: params.get("price") || "0",
+      category: params.get("category") || "",
+      image: params.get("image") || ""
+    };
 
-    document.getElementById("productName").textContent =
-      productName || "Product";
+    // दुकान का WhatsApp नंबर
+    const whatsappNumber = "919198194880";
 
-    document.getElementById("productPrice").textContent =
-      Number.isFinite(productPrice) && productPrice >= 0
-        ? "₹" + productPrice.toLocaleString("en-IN")
-        : "";
+    const imageElement = document.getElementById("productImage");
+    const orderButton = document.getElementById("orderButton");
+    const notice = document.getElementById("notice");
 
-    const image = document.getElementById("productImage");
+    let imageUrl = "";
 
-    if (productImage) {
-      image.src = productImage;
-      image.onerror = function () {
-        image.style.display = "none";
-      };
+    document.getElementById("productName").textContent = product.name;
+    document.getElementById("productCategory").textContent = product.category;
+    document.getElementById("productPrice").textContent = "₹" + product.price;
+
+    if (product.image) {
+      try {
+        imageUrl = new URL(product.image, window.location.href).href;
+        imageElement.src = imageUrl;
+
+        imageElement.onerror = function() {
+          imageElement.style.display = "none";
+        };
+      } catch (error) {
+        imageElement.style.display = "none";
+      }
     } else {
-      image.style.display = "none";
+      imageElement.style.display = "none";
     }
 
-    document.getElementById("orderForm").addEventListener("submit", function (event) {
-      event.preventDefault();
+    function createMessage(name, phone, address) {
+      return [
+        "🌸 NAYAB COSMETIC - NEW ORDER",
+        "",
+        "Product Name: " + product.name,
+        "Price: ₹" + product.price,
+        "Category: " + product.category,
+        "",
+        "Customer Name: " + name,
+        "Customer Mobile: " + phone,
+        "Customer Address: " + address,
+        "",
+        "Product Image: " + (imageUrl || "Not available"),
+        "",
+        "Please confirm my order."
+      ].join("\n");
+    }
 
-      if (
-        !productName ||
-        !Number.isFinite(productPrice) ||
-        productPrice < 0
-      ) {
-        alert("प्रोडक्ट की जानकारी नहीं मिली। वापस जाकर प्रोडक्ट चुनें।");
-        return;
+    async function shareOrder(name, phone, address) {
+      const message = createMessage(name, phone, address);
+
+      // मोबाइल पर असली फोटो और मैसेज शेयर करने का प्रयास
+      if (imageUrl && navigator.share && navigator.canShare) {
+        try {
+          notice.textContent = "प्रोडक्ट की फोटो तैयार हो रही है...";
+
+          const response = await fetch(imageUrl);
+
+          if (!response.ok) {
+            throw new Error("Image download failed");
+          }
+
+          const blob = await response.blob();
+
+          if (!blob.type.startsWith("image/")) {
+            throw new Error("Image file not available");
+          }
+
+          const extension = blob.type.includes("png") ? "png" :
+                            blob.type.includes("webp") ? "webp" : "jpg";
+
+          const file = new File(
+            [blob],
+            "nayab-cosmetic-product." + extension,
+            { type: blob.type }
+          );
+
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: "Nayab Cosmetic Order",
+              text: message,
+              files: [file]
+            });
+
+            notice.textContent =
+              "WhatsApp चुनें और फोटो व ऑर्डर मैसेज भेजें।";
+            return;
+          }
+
+        } catch (error) {
+          if (error.name === "AbortError") {
+            notice.textContent = "ऑर्डर शेयर करना रद्द कर दिया गया।";
+            return;
+          }
+
+          console.log("Photo share unavailable:", error);
+        }
       }
 
-      const name = document.getElementById("customerName").value.trim();
-      const address = document.getElementById("customerAddress").value.trim();
-      const phone = document.getElementById("customerPhone").value.trim();
+      // फोटो शेयर उपलब्ध नहीं होने पर WhatsApp में मैसेज और फोटो लिंक
+      const whatsappUrl =
+        "https://wa.me/" + whatsappNumber +
+        "?text=" + encodeURIComponent(message);
 
-      if (!name || !address || !/^[6-9][0-9]{9}$/.test(phone)) {
-        alert("कृपया तीनों जानकारी सही भरें।");
-        return;
+      notice.textContent =
+        "WhatsApp खुल रहा है। फोटो का लिंक मैसेज में दिया गया है।";
+
+      window.location.href = whatsappUrl;
+    }
+
+    document.getElementById("orderForm").addEventListener(
+      "submit",
+      async function(event) {
+        event.preventDefault();
+
+        const name = document.getElementById("customerName").value.trim();
+        const phone = document.getElementById("customerPhone").value.trim();
+        const address = document.getElementById("customerAddress").value.trim();
+
+        if (!name || !phone || !address) {
+          alert("कृपया नाम, मोबाइल नंबर और पूरा पता भरें।");
+          return;
+        }
+
+        if (!/^[0-9]{10}$/.test(phone)) {
+          alert("कृपया सही 10 अंकों का मोबाइल नंबर लिखें।");
+          return;
+        }
+
+        orderButton.disabled = true;
+        orderButton.textContent = "कृपया प्रतीक्षा करें...";
+
+        try {
+          await shareOrder(name, phone, address);
+        } finally {
+          orderButton.disabled = false;
+          orderButton.textContent = "WhatsApp पर ऑर्डर भेजें";
+        }
       }
-
-      const message =
-        "NAYAB COSMETIC - NEW ORDER\n\n" +
-        "Product: " + productName + "\n" +
-        "Category: " + productCategory + "\n" +
-        "Price: Rs. " + productPrice + "\n\n" +
-        "Customer Name: " + name + "\n" +
-        "Customer Address: " + address + "\n" +
-        "Customer Mobile: " + phone + "\n\n" +
-        "Payment: Cash on Delivery";
-
-      const url =
-        "https://wa.me/919198194880?text=" +
-        encodeURIComponent(message);
-
-      window.location.href = url;
-    });
+    );
   </script>
+
 </body>
 </html>
