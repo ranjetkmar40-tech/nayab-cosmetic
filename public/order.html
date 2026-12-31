@@ -240,111 +240,65 @@
       ].join("\n");
     }
 
-    async function shareOrder(name, phone, address) {
-      const message = createMessage(name, phone, address);
+    
+function shareOrder(name, phone, address) {
+  const message = [
+    "🌸 NAYAB COSMETIC - NEW ORDER",
+    "",
+    "PRODUCT DETAILS",
+    "Product Name: " + product.name,
+    "Price: ₹" + product.price,
+    "Category: " + product.category,
+    "",
+    "CUSTOMER DETAILS",
+    "Customer Name: " + name,
+    "Customer Mobile: " + phone,
+    "Customer Address: " + address,
+    "",
+    "Product Image: " + (imageUrl || "Not available"),
+    "",
+    "Please confirm my order."
+  ].join("\n");
 
-      // पहले फोटो को असली image file के रूप में शेयर करने की कोशिश
-      if (imageUrl && navigator.share && navigator.canShare) {
-        try {
-          notice.textContent = "प्रोडक्ट की फोटो तैयार हो रही है...";
+  const whatsappUrl =
+    "https://wa.me/919198194880?text=" +
+    encodeURIComponent(message);
 
-          const response = await fetch(imageUrl);
+  notice.textContent = "WhatsApp खोला जा रहा है...";
 
-          if (!response.ok) {
-            throw new Error("Image could not be loaded");
-          }
+  window.location.href = whatsappUrl;
+}
 
-          const blob = await response.blob();
 
-          const extension =
-            blob.type.includes("png") ? "png" :
-            blob.type.includes("webp") ? "webp" : "jpg";
+    
+document.getElementById("orderForm").addEventListener(
+  "submit",
+  function(event) {
+    event.preventDefault();
 
-          const imageFile = new File(
-            [blob],
-            "nayab-cosmetic-product." + extension,
-            { type: blob.type || "image/jpeg" }
-          );
+    const name =
+      document.getElementById("customerName").value.trim();
 
-          const shareData = {
-            title: "Nayab Cosmetic Order",
-            text: message,
-            files: [imageFile]
-          };
+    const phone =
+      document.getElementById("customerPhone").value.trim();
 
-          if (navigator.canShare(shareData)) {
-            await navigator.share(shareData);
+    const address =
+      document.getElementById("customerAddress").value.trim();
 
-            notice.textContent =
-              "WhatsApp चुनकर अपना ऑर्डर भेज दें।";
-
-            return;
-          }
-
-        } catch (error) {
-          if (error.name === "AbortError") {
-            notice.textContent = "ऑर्डर शेयर करना रद्द किया गया।";
-            return;
-          }
-
-          // फोटो शेयर नहीं हुई तो WhatsApp text fallback
-        }
-      }
-
-      // फोटो शेयर उपलब्ध न हो तो WhatsApp चैट खोलें
-      const fallbackMessage =
-        message +
-        "\n\nProduct Image: " +
-        (imageUrl || "Not available");
-
-      const whatsappUrl =
-        "https://wa.me/" +
-        whatsappNumber +
-        "?text=" +
-        encodeURIComponent(fallbackMessage);
-
-      notice.textContent =
-        "WhatsApp खोला जा रहा है।";
-
-      window.location.href = whatsappUrl;
+    if (!name || !phone || !address) {
+      alert("कृपया नाम, मोबाइल नंबर और पूरा पता भरें।");
+      return;
     }
 
-    document.getElementById("orderForm").addEventListener(
-      "submit",
-      async function(event) {
+    if (!/^[0-9]{10}$/.test(phone)) {
+      alert("कृपया सही 10 अंकों का मोबाइल नंबर लिखें।");
+      return;
+    }
 
-        event.preventDefault();
+    shareOrder(name, phone, address);
+  }
+);
 
-        const name =
-          document.getElementById("customerName").value.trim();
-
-        const phone =
-          document.getElementById("customerPhone").value.trim();
-
-        const address =
-          document.getElementById("customerAddress").value.trim();
-
-        if (!name || !phone || !address) {
-          alert("कृपया नाम, मोबाइल नंबर और पूरा पता भरें।");
-          return;
-        }
-
-        if (!/^[0-9]{10}$/.test(phone)) {
-          alert("कृपया सही 10 अंकों का मोबाइल नंबर लिखें।");
-          return;
-        }
-
-        orderButton.disabled = true;
-        orderButton.textContent = "ऑर्डर तैयार हो रहा है...";
-
-        try {
-          await shareOrder(name, phone, address);
-        } finally {
-          orderButton.disabled = false;
-          orderButton.textContent = "WhatsApp पर ऑर्डर भेजें";
-        }
-      }
-    );
   </script>
 
 </body>
